@@ -20,6 +20,8 @@ interface ListViewProps {
   projectId: string;
   statuses: Status[];
   members: Member[];
+  currentUserId: string;
+  isAdmin: boolean;
 }
 
 const priorityConfig: Record<string, { label: string; color: string }> = {
@@ -30,7 +32,7 @@ const priorityConfig: Record<string, { label: string; color: string }> = {
   NONE: { label: "None", color: "text-gray-400 bg-gray-50" },
 };
 
-export function ListView({ projectId, statuses, members }: ListViewProps) {
+export function ListView({ projectId, statuses, members, currentUserId, isAdmin }: ListViewProps) {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -185,6 +187,8 @@ export function ListView({ projectId, statuses, members }: ListViewProps) {
           taskId={selectedTaskId}
           statuses={statuses}
           members={members}
+          currentUserId={currentUserId}
+          isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}
           onUpdated={fetchTasks}
         />
