@@ -282,6 +282,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
   // Keyboard navigation
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (groupBy !== "status") return;
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
@@ -296,7 +297,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [columns, collapsedColumns]);
+  }, [columns, collapsedColumns, groupBy]);
 
   if (loading) {
     return <KanbanSkeleton />;
@@ -386,36 +387,38 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
                   </div>
                 </SortableContext>
 
-                {/* Inline create */}
-                {inlineCreateColumn === column.id ? (
-                  <div className="border-t px-2 py-2">
-                    <input
-                      type="text"
-                      placeholder="Task title..."
-                      className="w-full rounded border px-2 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
-                      value={inlineTitle}
-                      onChange={(e) => setInlineTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") handleInlineCreate(column.id);
-                        if (e.key === "Escape") {
-                          setInlineCreateColumn(null);
-                          setInlineTitle("");
-                        }
+                {/* Inline create — only for status grouping where column.id is a valid statusId */}
+                {groupBy === "status" && (
+                  inlineCreateColumn === column.id ? (
+                    <div className="border-t px-2 py-2">
+                      <input
+                        type="text"
+                        placeholder="Task title..."
+                        className="w-full rounded border px-2 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                        value={inlineTitle}
+                        onChange={(e) => setInlineTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleInlineCreate(column.id);
+                          if (e.key === "Escape") {
+                            setInlineCreateColumn(null);
+                            setInlineTitle("");
+                          }
+                        }}
+                        autoFocus
+                        disabled={creatingInline}
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setInlineCreateColumn(column.id);
+                        setInlineTitle("");
                       }}
-                      autoFocus
-                      disabled={creatingInline}
-                    />
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setInlineCreateColumn(column.id);
-                      setInlineTitle("");
-                    }}
-                    className="mx-2 mb-2 rounded py-1.5 text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-600"
-                  >
-                    + New Task
-                  </button>
+                      className="mx-2 mb-2 rounded py-1.5 text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-600"
+                    >
+                      + New Task
+                    </button>
+                  )
                 )}
               </div>
             );
