@@ -11,6 +11,7 @@ interface SidebarProps {
 const navItems = [
   { label: "Dashboard", href: "" },
   { label: "Projects", href: "/projects" },
+  { label: "Activity", href: "/activity" },
   { label: "Settings", href: "/settings" },
 ];
 

@@ -35,9 +35,11 @@ interface KanbanBoardProps {
   projectId: string;
   statuses: Status[];
   members: Member[];
+  currentUserId: string;
+  isAdmin: boolean;
 }
 
-export function KanbanBoard({ projectId, statuses, members }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdmin }: KanbanBoardProps) {
   const [tasksByStatus, setTasksByStatus] = useState<Record<string, TaskItem[]>>({});
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -270,6 +272,8 @@ export function KanbanBoard({ projectId, statuses, members }: KanbanBoardProps) 
           taskId={selectedTaskId}
           statuses={statuses}
           members={members}
+          currentUserId={currentUserId}
+          isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}
           onUpdated={fetchTasks}
         />
