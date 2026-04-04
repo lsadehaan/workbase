@@ -19,6 +19,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { toast } from "sonner";
 import { TaskCard, type TaskItem } from "./task-card";
 import { TaskDetailPanel } from "./task-detail-panel";
 import { KanbanSkeleton } from "@/components/ui/skeleton";
@@ -241,15 +242,21 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
     const colTasks = allTasks.filter((t) => t.status.id === finalStatusId);
     const finalIndex = colTasks.findIndex((t) => t.id === activeId);
 
-    const res = await fetch(`/api/tasks/${activeId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        statusId: finalStatusId,
-        position: finalIndex >= 0 ? finalIndex : 0,
-      }),
-    });
-    if (!res.ok) {
+    try {
+      const res = await fetch(`/api/tasks/${activeId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          statusId: finalStatusId,
+          position: finalIndex >= 0 ? finalIndex : 0,
+        }),
+      });
+      if (!res.ok) {
+        toast.error("Failed to update task status. Please try again.");
+        await fetchTasks();
+      }
+    } catch {
+      toast.error("Failed to update task status. Please try again.");
       await fetchTasks();
     }
   }
