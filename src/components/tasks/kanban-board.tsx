@@ -9,6 +9,7 @@ import {
   DragStartEvent,
   PointerSensor,
   closestCorners,
+  useDroppable,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -374,9 +375,8 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
                 <SortableContext
                   items={column.tasks.map((t) => t.id)}
                   strategy={verticalListSortingStrategy}
-                  id={column.id}
                 >
-                  <div className="flex-1 space-y-2 px-2 pb-2" style={{ minHeight: 40 }}>
+                  <DroppableColumn id={column.id} dropEnabled={groupBy === "status"}>
                     {column.tasks.length === 0 && (
                       <p className="py-4 text-center text-xs text-gray-400">No tasks</p>
                     )}
@@ -387,7 +387,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
                         onClick={(t) => setSelectedTaskId(t.id)}
                       />
                     ))}
-                  </div>
+                  </DroppableColumn>
                 </SortableContext>
 
                 {/* Inline create — only for status grouping where column.id is a valid statusId */}
@@ -449,5 +449,18 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
         />
       )}
     </>
+  );
+}
+
+function DroppableColumn({ id, children, dropEnabled = true }: { id: string; children: React.ReactNode; dropEnabled?: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id, disabled: !dropEnabled });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex-1 space-y-2 px-2 pb-2 rounded transition-colors ${isOver && dropEnabled ? "bg-blue-50" : ""}`}
+      style={{ minHeight: 40 }}
+    >
+      {children}
+    </div>
   );
 }
