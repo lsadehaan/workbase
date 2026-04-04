@@ -30,10 +30,24 @@ export default async function ProjectsPage({
     <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Projects</h1>
+        <Link
+          href={`/w/${slug}/projects/new`}
+          className="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          + New Project
+        </Link>
       </div>
 
       {workspace.projects.length === 0 ? (
-        <p className="text-gray-500">No projects yet.</p>
+        <div className="text-center py-12">
+          <p className="text-gray-500">No projects yet.</p>
+          <Link
+            href={`/w/${slug}/projects/new`}
+            className="mt-4 inline-block rounded-md border border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 hover:border-blue-300 hover:text-blue-600"
+          >
+            Create your first project
+          </Link>
+        </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {workspace.projects.map((project) => (
