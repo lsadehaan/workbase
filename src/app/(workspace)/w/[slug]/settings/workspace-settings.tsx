@@ -206,31 +206,33 @@ export function WorkspaceSettings({
       {canManage && (
         <section>
           <h2 className="text-lg font-semibold">Invite Member</h2>
-          <form onSubmit={handleInvite} className="mt-3 flex gap-2">
+          <form onSubmit={handleInvite} className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input
               type="email"
               placeholder="email@example.com"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               required
-              className="flex-1 rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="min-w-0 flex-1 rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <select
-              value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as WorkspaceRole)}
-              className="rounded-md border px-2 py-2 text-sm"
-            >
-              <option value={WorkspaceRole.ADMIN}>Admin</option>
-              <option value={WorkspaceRole.MEMBER}>Member</option>
-              <option value={WorkspaceRole.GUEST}>Guest</option>
-            </select>
-            <button
-              type="submit"
-              disabled={inviting}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-            >
-              {inviting ? "Inviting..." : "Invite"}
-            </button>
+            <div className="flex gap-2">
+              <select
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as WorkspaceRole)}
+                className="flex-1 rounded-md border px-2 py-2 text-sm sm:flex-none"
+              >
+                <option value={WorkspaceRole.ADMIN}>Admin</option>
+                <option value={WorkspaceRole.MEMBER}>Member</option>
+                <option value={WorkspaceRole.GUEST}>Guest</option>
+              </select>
+              <button
+                type="submit"
+                disabled={inviting}
+                className="whitespace-nowrap rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {inviting ? "Inviting..." : "Invite"}
+              </button>
+            </div>
           </form>
         </section>
       )}
