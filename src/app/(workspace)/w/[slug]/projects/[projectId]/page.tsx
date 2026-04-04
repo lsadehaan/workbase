@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { ProjectBoard } from "@/components/tasks/project-board";
 
 export default async function ProjectDetailPage({
   params,
@@ -14,7 +15,11 @@ export default async function ProjectDetailPage({
 
   const workspace = await prisma.workspace.findUnique({
     where: { slug },
-    include: { members: { where: { userId: session.user.id } } },
+    include: {
+      members: {
+        where: { userId: session.user.id },
+      },
+    },
   });
   if (!workspace || workspace.members.length === 0) notFound();
 
@@ -27,6 +32,26 @@ export default async function ProjectDetailPage({
     },
   });
   if (!project) notFound();
+
+  // Get workspace members for assignee dropdown
+  const allMembers = await prisma.workspaceMember.findMany({
+    where: { workspaceId: workspace.id },
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+    },
+  });
+
+  const statuses = project.statuses.map((s) => ({
+    id: s.id,
+    name: s.name,
+    color: s.color,
+  }));
+
+  const members = allMembers.map((m) => ({
+    id: m.user.id,
+    name: m.user.name,
+    email: m.user.email,
+  }));
 
   return (
     <div>
@@ -43,46 +68,11 @@ export default async function ProjectDetailPage({
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Statuses */}
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Workflow Statuses</h2>
-          <ul className="space-y-2">
-            {project.statuses.map((status) => (
-              <li
-                key={status.id}
-                className="flex items-center gap-2 rounded border px-3 py-2 text-sm"
-              >
-                <span
-                  className="h-3 w-3 rounded-full"
-                  style={{ backgroundColor: status.color }}
-                />
-                {status.name}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Labels */}
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Labels</h2>
-          {project.labels.length === 0 ? (
-            <p className="text-sm text-gray-500">No labels yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {project.labels.map((label) => (
-                <span
-                  key={label.id}
-                  className="rounded-full px-3 py-1 text-xs font-medium text-white"
-                  style={{ backgroundColor: label.color }}
-                >
-                  {label.name}
-                </span>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+      <ProjectBoard
+        projectId={project.id}
+        statuses={statuses}
+        members={members}
+      />
     </div>
   );
 }
