@@ -25,11 +25,18 @@ interface Label {
   color: string;
 }
 
+interface CycleSummary {
+  id: string;
+  name: string;
+  status: string;
+}
+
 interface ProjectBoardProps {
   projectId: string;
   statuses: Status[];
   members: Member[];
   labels: Label[];
+  cycles?: CycleSummary[];
   currentUserId: string;
   isAdmin: boolean;
 }
@@ -47,11 +54,12 @@ function storeView(projectId: string, view: ViewMode) {
   localStorage.setItem(`workbase:view:${projectId}`, view);
 }
 
-export function ProjectBoard({ projectId, statuses, members, labels, currentUserId, isAdmin }: ProjectBoardProps) {
+export function ProjectBoard({ projectId, statuses, members, labels, cycles, currentUserId, isAdmin }: ProjectBoardProps) {
   const [view, setView] = useState<ViewMode>(() => getStoredView(projectId));
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [groupBy, setGroupBy] = useState<GroupBy>("status");
+  const [cycleFilter, setCycleFilter] = useState<string>("");
   const [filters, setFilters] = useState<FilterState>({
     statusIds: [],
     assigneeIds: [],
@@ -78,6 +86,8 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
     { id: "list", label: "List" },
     { id: "table", label: "Table" },
   ];
+
+  const activeCycle = cycles?.find((c) => c.status === "ACTIVE");
 
   return (
     <div>
@@ -110,6 +120,30 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
             <option value="priority">Group by Priority</option>
             <option value="assignee">Group by Assignee</option>
             <option value="label">Group by Label</option>
+          </select>
+        )}
+
+        {/* Cycle filter */}
+        {cycles && cycles.length > 0 && (
+          <select
+            className="rounded border px-2 py-1.5 text-sm text-gray-600"
+            value={cycleFilter}
+            onChange={(e) => {
+              setCycleFilter(e.target.value);
+              setRefreshKey((k) => k + 1);
+            }}
+          >
+            <option value="">All tasks</option>
+            {activeCycle && (
+              <option value={activeCycle.id}>
+                {activeCycle.name} (Active)
+              </option>
+            )}
+            {cycles.filter((c) => c.status === "UPCOMING").map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} (Upcoming)
+              </option>
+            ))}
           </select>
         )}
 
@@ -156,6 +190,7 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
           isAdmin={isAdmin}
           filters={filters}
           groupBy={groupBy === "none" ? "status" : groupBy}
+          cycleId={cycleFilter || undefined}
         />
       )}
       {view === "list" && (
@@ -169,6 +204,8 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
           isAdmin={isAdmin}
           filters={filters}
           groupBy={groupBy === "none" ? "none" : groupBy}
+          cycles={cycles}
+          cycleId={cycleFilter || undefined}
         />
       )}
       {view === "table" && (
@@ -181,6 +218,8 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           filters={filters}
+          cycles={cycles}
+          cycleId={cycleFilter || undefined}
         />
       )}
     </div>

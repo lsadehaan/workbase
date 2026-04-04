@@ -16,6 +16,7 @@ export const updateTaskSchema = z.object({
   statusId: z.string().min(1).optional(),
   priority: z.nativeEnum(Priority).optional(),
   assigneeId: z.string().nullish(),
+  cycleId: z.string().nullish(),
   dueDate: z.string().datetime().nullish(),
   description: z.unknown().optional(),
   position: z.number().int().min(0).optional(),
