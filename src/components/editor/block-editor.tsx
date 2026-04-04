@@ -50,6 +50,8 @@ export function BlockEditor({
       StarterKit.configure({
         codeBlock: false,
         horizontalRule: false,
+        link: false,
+        underline: false,
       }),
       Underline,
       Highlight,

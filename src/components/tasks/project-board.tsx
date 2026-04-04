@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { KanbanBoard } from "./kanban-board";
 import { ListView } from "./list-view";
 import { TableView } from "./table-view";
@@ -44,18 +44,39 @@ interface ProjectBoardProps {
 type ViewMode = "board" | "list" | "table";
 type GroupBy = "status" | "priority" | "assignee" | "label" | "none";
 
-function getStoredView(projectId: string): ViewMode {
-  if (typeof window === "undefined") return "board";
-  return (localStorage.getItem(`workbase:view:${projectId}`) as ViewMode) ?? "board";
-}
+const VIEW_MODES: ViewMode[] = ["board", "list", "table"];
 
-function storeView(projectId: string, view: ViewMode) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(`workbase:view:${projectId}`, view);
+function useViewPreference(projectId: string): [ViewMode, (v: ViewMode) => void] {
+  const listenersRef = useRef(new Set<() => void>());
+
+  const subscribe = useCallback((cb: () => void) => {
+    listenersRef.current.add(cb);
+    return () => { listenersRef.current.delete(cb); };
+  }, []);
+
+  const getSnapshot = useCallback(
+    () => {
+      const v = localStorage.getItem(`workbase:view:${projectId}`);
+      return v && VIEW_MODES.includes(v as ViewMode) ? (v as ViewMode) : "board";
+    },
+    [projectId],
+  );
+
+  const view = useSyncExternalStore(subscribe, getSnapshot, () => "board" as ViewMode);
+
+  const setView = useCallback(
+    (next: ViewMode) => {
+      localStorage.setItem(`workbase:view:${projectId}`, next);
+      listenersRef.current.forEach((l) => l());
+    },
+    [projectId],
+  );
+
+  return [view, setView];
 }
 
 export function ProjectBoard({ projectId, statuses, members, labels, cycles, currentUserId, isAdmin }: ProjectBoardProps) {
-  const [view, setView] = useState<ViewMode>(() => getStoredView(projectId));
+  const [view, setView] = useViewPreference(projectId);
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [groupBy, setGroupBy] = useState<GroupBy>("status");
@@ -67,10 +88,6 @@ export function ProjectBoard({ projectId, statuses, members, labels, cycles, cur
     labelIds: [],
     dueDateFilter: "",
   });
-
-  useEffect(() => {
-    storeView(projectId, view);
-  }, [projectId, view]);
 
   function handleCreated() {
     setShowCreate(false);
