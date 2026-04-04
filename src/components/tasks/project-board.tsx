@@ -147,13 +147,15 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
       {/* View */}
       {view === "board" && (
         <KanbanBoard
-          key={`board-${refreshKey}`}
+          key={`board-${refreshKey}-${groupBy}`}
           projectId={projectId}
           statuses={statuses}
           members={members}
+          labels={labels}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           filters={filters}
+          groupBy={groupBy === "none" ? "status" : groupBy}
         />
       )}
       {view === "list" && (
