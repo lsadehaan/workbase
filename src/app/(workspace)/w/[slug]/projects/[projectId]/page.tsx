@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { WorkspaceRole } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ProjectBoard } from "@/components/tasks/project-board";
@@ -53,6 +54,11 @@ export default async function ProjectDetailPage({
     email: m.user.email,
   }));
 
+  const currentMember = workspace.members[0];
+  const userIsAdmin =
+    currentMember.role === WorkspaceRole.OWNER ||
+    currentMember.role === WorkspaceRole.ADMIN;
+
   return (
     <div>
       <div className="mb-6">
@@ -72,6 +78,8 @@ export default async function ProjectDetailPage({
         projectId={project.id}
         statuses={statuses}
         members={members}
+        currentUserId={session.user.id}
+        isAdmin={userIsAdmin}
       />
     </div>
   );

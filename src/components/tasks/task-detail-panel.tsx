@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CommentSection } from "./comment-section";
 
 interface TaskDetail {
   id: string;
@@ -28,6 +29,8 @@ interface TaskDetailPanelProps {
   taskId: string;
   statuses: { id: string; name: string; color: string }[];
   members: { id: string; name: string | null; email: string }[];
+  currentUserId: string;
+  isAdmin: boolean;
   onClose: () => void;
   onUpdated: () => void;
 }
@@ -38,6 +41,8 @@ export function TaskDetailPanel({
   taskId,
   statuses,
   members,
+  currentUserId,
+  isAdmin: isAdminUser,
   onClose,
   onUpdated,
 }: TaskDetailPanelProps) {
@@ -356,6 +361,15 @@ export function TaskDetailPanel({
                 Add
               </button>
             </form>
+          </div>
+
+          {/* Comments */}
+          <div className="mb-6">
+            <CommentSection
+              taskId={taskId}
+              currentUserId={currentUserId}
+              isAdmin={isAdminUser}
+            />
           </div>
 
           {/* Activity */}

@@ -21,9 +21,11 @@ interface ProjectBoardProps {
   projectId: string;
   statuses: Status[];
   members: Member[];
+  currentUserId: string;
+  isAdmin: boolean;
 }
 
-export function ProjectBoard({ projectId, statuses, members }: ProjectBoardProps) {
+export function ProjectBoard({ projectId, statuses, members, currentUserId, isAdmin }: ProjectBoardProps) {
   const [view, setView] = useState<"board" | "list">("board");
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -88,6 +90,8 @@ export function ProjectBoard({ projectId, statuses, members }: ProjectBoardProps
           projectId={projectId}
           statuses={statuses}
           members={members}
+          currentUserId={currentUserId}
+          isAdmin={isAdmin}
         />
       ) : (
         <ListView
@@ -95,6 +99,8 @@ export function ProjectBoard({ projectId, statuses, members }: ProjectBoardProps
           projectId={projectId}
           statuses={statuses}
           members={members}
+          currentUserId={currentUserId}
+          isAdmin={isAdmin}
         />
       )}
     </div>
