@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Priority } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { createTaskSchema } from "@/lib/validations/task";
 import {
@@ -6,6 +7,8 @@ import {
   getAuthenticatedUser,
   getWorkspaceMembership,
 } from "@/lib/workspace-auth";
+
+const VALID_PRIORITIES = new Set(Object.values(Priority));
 
 export async function GET(request: NextRequest) {
   const user = await getAuthenticatedUser();
@@ -40,6 +43,13 @@ export async function GET(request: NextRequest) {
   const statusId = request.nextUrl.searchParams.get("statusId");
   const assigneeId = request.nextUrl.searchParams.get("assigneeId");
   const priority = request.nextUrl.searchParams.get("priority");
+
+  if (priority && !VALID_PRIORITIES.has(priority as Priority)) {
+    return NextResponse.json(
+      { error: "Invalid priority value" },
+      { status: 400 },
+    );
+  }
 
   const where: Record<string, unknown> = { projectId };
   if (statusId) where.statusId = statusId;
@@ -109,6 +119,32 @@ export async function POST(request: Request) {
   );
   if (!membership || !canWrite(membership.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Validate statusId belongs to this project
+  const status = await prisma.status.findUnique({
+    where: { id: parsed.data.statusId },
+    select: { projectId: true },
+  });
+  if (!status || status.projectId !== parsed.data.projectId) {
+    return NextResponse.json(
+      { error: "Invalid status for this project" },
+      { status: 400 },
+    );
+  }
+
+  // Validate assigneeId is a workspace member
+  if (parsed.data.assigneeId) {
+    const assigneeMembership = await getWorkspaceMembership(
+      project.workspaceId,
+      parsed.data.assigneeId,
+    );
+    if (!assigneeMembership) {
+      return NextResponse.json(
+        { error: "Assignee is not a workspace member" },
+        { status: 400 },
+      );
+    }
   }
 
   // Get max position for this status column
