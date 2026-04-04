@@ -42,17 +42,23 @@ export async function GET(
 
   const { page } = result;
 
-  // Get breadcrumb path
+  // Get breadcrumb path (depth cap as defense-in-depth against cycles)
+  const MAX_DEPTH = 50;
   const breadcrumbs: { id: string; title: string; icon: string | null }[] = [];
   let current = page;
-  while (current.parentId) {
+  const visited = new Set<string>([page.id]);
+  let depth = 0;
+  while (current.parentId && depth < MAX_DEPTH) {
+    if (visited.has(current.parentId)) break;
     const parent = await prisma.page.findUnique({
       where: { id: current.parentId },
       include: { project: { select: { workspaceId: true } } },
     });
     if (!parent) break;
+    visited.add(parent.id);
     breadcrumbs.unshift({ id: parent.id, title: parent.title, icon: parent.icon });
     current = parent;
+    depth++;
   }
 
   return NextResponse.json({
@@ -114,13 +120,30 @@ export async function PATCH(
     }
     const parent = await prisma.page.findUnique({
       where: { id: parsed.data.parentId },
-      select: { projectId: true },
+      select: { projectId: true, parentId: true },
     });
     if (!parent || parent.projectId !== result.page.projectId) {
       return NextResponse.json(
         { error: "Invalid parent page" },
         { status: 400 },
       );
+    }
+    // Walk ancestor chain to detect cycles (A→B→C→A)
+    const ancestors = new Set<string>([pageId]);
+    let ancestorId: string | null = parsed.data.parentId;
+    while (ancestorId) {
+      if (ancestors.has(ancestorId)) {
+        return NextResponse.json(
+          { error: "Circular nesting detected" },
+          { status: 400 },
+        );
+      }
+      ancestors.add(ancestorId);
+      const ancestor: { parentId: string | null } | null = await prisma.page.findUnique({
+        where: { id: ancestorId },
+        select: { parentId: true },
+      });
+      ancestorId = ancestor?.parentId ?? null;
     }
   }
 
