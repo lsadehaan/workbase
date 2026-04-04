@@ -33,20 +33,43 @@ interface Member {
   email: string;
 }
 
+type GroupBy = "status" | "priority" | "assignee" | "label";
+
+interface Column {
+  id: string;
+  name: string;
+  color: string;
+  tasks: TaskItem[];
+}
+
 interface KanbanBoardProps {
   projectId: string;
   statuses: Status[];
   members: Member[];
+  labels: { id: string; name: string; color: string }[];
   currentUserId: string;
   isAdmin: boolean;
   filters?: FilterState;
+  groupBy?: GroupBy;
 }
 
-export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdmin, filters }: KanbanBoardProps) {
-  const [tasksByStatus, setTasksByStatus] = useState<Record<string, TaskItem[]>>({});
+const PRIORITY_COLUMNS = [
+  { id: "URGENT", name: "Urgent", color: "#dc2626" },
+  { id: "HIGH", name: "High", color: "#f97316" },
+  { id: "MEDIUM", name: "Medium", color: "#eab308" },
+  { id: "LOW", name: "Low", color: "#3b82f6" },
+  { id: "NONE", name: "None", color: "#94a3b8" },
+];
+
+export function KanbanBoard({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "status" }: KanbanBoardProps) {
+  const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(new Set());
+  const [inlineCreateColumn, setInlineCreateColumn] = useState<string | null>(null);
+  const [inlineTitle, setInlineTitle] = useState("");
+  const [creatingInline, setCreatingInline] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -76,156 +99,205 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
     });
   }, [filters]);
 
+  const buildColumns = useCallback((tasks: TaskItem[]): Column[] => {
+    const filtered = applyFilters(tasks);
+
+    if (groupBy === "priority") {
+      return PRIORITY_COLUMNS.map((col) => ({
+        ...col,
+        tasks: filtered.filter((t) => t.priority === col.id),
+      }));
+    }
+
+    if (groupBy === "assignee") {
+      const memberCols: Column[] = members.map((m) => ({
+        id: m.id,
+        name: m.name ?? m.email,
+        color: "#3b82f6",
+        tasks: filtered.filter((t) => t.assignee?.id === m.id),
+      }));
+      memberCols.push({
+        id: "__unassigned",
+        name: "Unassigned",
+        color: "#94a3b8",
+        tasks: filtered.filter((t) => !t.assignee),
+      });
+      return memberCols;
+    }
+
+    if (groupBy === "label") {
+      const labelCols: Column[] = labels.map((l) => ({
+        id: l.id,
+        name: l.name,
+        color: l.color,
+        tasks: filtered.filter((t) => t.labels.some((tl) => tl.id === l.id)),
+      }));
+      labelCols.push({
+        id: "__no_label",
+        name: "No Label",
+        color: "#94a3b8",
+        tasks: filtered.filter((t) => t.labels.length === 0),
+      });
+      return labelCols;
+    }
+
+    // Default: group by status
+    return statuses
+      .filter((s) => !filters?.statusIds.length || filters.statusIds.includes(s.id))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        color: s.color,
+        tasks: filtered.filter((t) => t.status.id === s.id),
+      }));
+  }, [applyFilters, groupBy, statuses, members, labels, filters]);
+
   const fetchTasks = useCallback(async () => {
     const res = await fetch(`/api/tasks?projectId=${projectId}`);
     if (!res.ok) return;
     const tasks: TaskItem[] = await res.json();
-
-    const grouped: Record<string, TaskItem[]> = {};
-    for (const status of statuses) {
-      grouped[status.id] = [];
-    }
-    for (const task of applyFilters(tasks)) {
-      if (grouped[task.status.id]) {
-        grouped[task.status.id].push(task);
-      }
-    }
-    setTasksByStatus(grouped);
+    setAllTasks(tasks);
     setLoading(false);
-  }, [projectId, statuses, applyFilters]);
+  }, [projectId]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const res = await fetch(`/api/tasks?projectId=${projectId}`);
       if (cancelled || !res.ok) return;
-      const tasks: TaskItem[] = await res.json();
-      const grouped: Record<string, TaskItem[]> = {};
-      for (const status of statuses) {
-        grouped[status.id] = [];
-      }
-      for (const task of applyFilters(tasks)) {
-        if (grouped[task.status.id]) {
-          grouped[task.status.id].push(task);
-        }
-      }
-      setTasksByStatus(grouped);
+      setAllTasks(await res.json());
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [projectId, statuses, applyFilters]);
+  }, [projectId]);
+
+  const columns = buildColumns(allTasks);
+
+  // Build a flat lookup for drag operations
+  const tasksByColumnId: Record<string, TaskItem[]> = {};
+  for (const col of columns) {
+    tasksByColumnId[col.id] = col.tasks;
+  }
 
   function handleDragStart(event: DragStartEvent) {
     const taskId = event.active.id as string;
-    for (const tasks of Object.values(tasksByStatus)) {
-      const found = tasks.find((t) => t.id === taskId);
-      if (found) {
-        setActiveTask(found);
-        break;
-      }
-    }
+    const found = allTasks.find((t) => t.id === taskId);
+    if (found) setActiveTask(found);
   }
 
   function handleDragOver(event: DragOverEvent) {
+    if (groupBy !== "status") return; // Only allow drag between status columns
     const { active, over } = event;
     if (!over) return;
 
     const activeId = active.id as string;
     const overId = over.id as string;
 
-    // Find source column
     let sourceStatusId: string | null = null;
-    for (const [statusId, tasks] of Object.entries(tasksByStatus)) {
+    for (const [colId, tasks] of Object.entries(tasksByColumnId)) {
       if (tasks.some((t) => t.id === activeId)) {
-        sourceStatusId = statusId;
+        sourceStatusId = colId;
         break;
       }
     }
     if (!sourceStatusId) return;
 
-    // Determine destination: either another task's column or a column itself
     let destStatusId: string | null = null;
-    for (const [statusId, tasks] of Object.entries(tasksByStatus)) {
-      if (statusId === overId || tasks.some((t) => t.id === overId)) {
-        destStatusId = statusId;
+    for (const [colId, tasks] of Object.entries(tasksByColumnId)) {
+      if (colId === overId || tasks.some((t) => t.id === overId)) {
+        destStatusId = colId;
         break;
       }
     }
     if (!destStatusId || sourceStatusId === destStatusId) return;
 
-    // Move task between columns optimistically
-    setTasksByStatus((prev) => {
-      const sourceTasks = [...(prev[sourceStatusId] ?? [])];
-      const destTasks = [...(prev[destStatusId] ?? [])];
-      const taskIndex = sourceTasks.findIndex((t) => t.id === activeId);
-      if (taskIndex === -1) return prev;
-
-      const [task] = sourceTasks.splice(taskIndex, 1);
-      const overIndex = destTasks.findIndex((t) => t.id === overId);
-      if (overIndex >= 0) {
-        destTasks.splice(overIndex, 0, task);
-      } else {
-        destTasks.push(task);
-      }
-
-      return {
-        ...prev,
-        [sourceStatusId]: sourceTasks,
-        [destStatusId]: destTasks,
-      };
-    });
+    // Optimistic move
+    setAllTasks((prev) => prev.map((t) =>
+      t.id === activeId
+        ? { ...t, status: { ...t.status, id: destStatusId, name: statuses.find((s) => s.id === destStatusId)?.name ?? t.status.name, color: statuses.find((s) => s.id === destStatusId)?.color ?? t.status.color } }
+        : t,
+    ));
   }
 
   async function handleDragEnd(event: DragEndEvent) {
     setActiveTask(null);
+    if (groupBy !== "status") return;
 
     const { active, over } = event;
     if (!over) return;
 
     const activeId = active.id as string;
-    const overId = over.id as string;
+    const task = allTasks.find((t) => t.id === activeId);
+    if (!task) return;
 
-    // Find which column the task ended up in
-    let finalStatusId: string | null = null;
-    let finalIndex = 0;
-    for (const [statusId, tasks] of Object.entries(tasksByStatus)) {
-      const idx = tasks.findIndex((t) => t.id === activeId);
-      if (idx !== -1) {
-        finalStatusId = statusId;
-        finalIndex = idx;
-        break;
-      }
-    }
+    const finalStatusId = task.status.id;
+    const colTasks = allTasks.filter((t) => t.status.id === finalStatusId);
+    const finalIndex = colTasks.findIndex((t) => t.id === activeId);
 
-    if (!finalStatusId) return;
-
-    // Reorder within column if same column
-    if (activeId !== overId) {
-      setTasksByStatus((prev) => {
-        const tasks = [...(prev[finalStatusId] ?? [])];
-        const oldIndex = tasks.findIndex((t) => t.id === activeId);
-        const newIndex = tasks.findIndex((t) => t.id === overId);
-        if (oldIndex === -1 || newIndex === -1) return prev;
-
-        const [moved] = tasks.splice(oldIndex, 1);
-        tasks.splice(newIndex, 0, moved);
-        return { ...prev, [finalStatusId]: tasks };
-      });
-    }
-
-    // Persist: update status and position, refetch on failure
     const res = await fetch(`/api/tasks/${activeId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         statusId: finalStatusId,
-        position: finalIndex,
+        position: finalIndex >= 0 ? finalIndex : 0,
       }),
     });
     if (!res.ok) {
       await fetchTasks();
     }
   }
+
+  function toggleCollapse(columnId: string) {
+    setCollapsedColumns((prev) => {
+      const next = new Set(prev);
+      if (next.has(columnId)) next.delete(columnId);
+      else next.add(columnId);
+      return next;
+    });
+  }
+
+  async function handleInlineCreate(statusId: string) {
+    if (!inlineTitle.trim() || creatingInline) return;
+    setCreatingInline(true);
+
+    const res = await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: inlineTitle.trim(),
+        projectId,
+        statusId,
+        priority: "NONE",
+      }),
+    });
+
+    if (res.ok) {
+      setInlineTitle("");
+      setInlineCreateColumn(null);
+      await fetchTasks();
+    }
+    setCreatingInline(false);
+  }
+
+  // Keyboard navigation
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (groupBy !== "status") return;
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        // Open inline create in first visible column
+        const firstCol = columns.find((c) => !collapsedColumns.has(c.id));
+        if (firstCol) {
+          setInlineCreateColumn(firstCol.id);
+        }
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [columns, collapsedColumns, groupBy]);
 
   if (loading) {
     return <KanbanSkeleton />;
@@ -241,35 +313,71 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
         onDragEnd={handleDragEnd}
       >
         <div className="flex gap-4 overflow-x-auto pb-4">
-          {statuses
-            .filter((s) => !filters?.statusIds.length || filters.statusIds.includes(s.id))
-            .map((status) => {
-            const tasks = tasksByStatus[status.id] ?? [];
+          {columns.map((column) => {
+            const isCollapsed = collapsedColumns.has(column.id);
+
+            if (isCollapsed) {
+              return (
+                <div
+                  key={column.id}
+                  className="flex w-10 shrink-0 cursor-pointer flex-col items-center rounded-lg bg-gray-50 py-3"
+                  onClick={() => toggleCollapse(column.id)}
+                  title={`${column.name} (${column.tasks.length})`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: column.color }}
+                  />
+                  <span className="mt-1 text-[10px] text-gray-400">
+                    {column.tasks.length}
+                  </span>
+                  <span
+                    className="mt-2 text-xs font-medium text-gray-500"
+                    style={{ writingMode: "vertical-rl" }}
+                  >
+                    {column.name}
+                  </span>
+                </div>
+              );
+            }
+
             return (
               <div
-                key={status.id}
+                key={column.id}
                 className="flex w-64 shrink-0 flex-col rounded-lg bg-gray-50 md:w-72"
               >
                 {/* Column header */}
                 <div className="flex items-center gap-2 px-3 py-2">
                   <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: status.color }}
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: column.color }}
                   />
                   <span className="text-sm font-medium text-gray-700">
-                    {status.name}
+                    {column.name}
                   </span>
-                  <span className="text-xs text-gray-400">{tasks.length}</span>
+                  <span className="text-xs text-gray-400">{column.tasks.length}</span>
+                  <button
+                    onClick={() => toggleCollapse(column.id)}
+                    className="ml-auto rounded p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-600"
+                    title="Collapse column"
+                  >
+                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
                 </div>
 
                 {/* Tasks */}
                 <SortableContext
-                  items={tasks.map((t) => t.id)}
+                  items={column.tasks.map((t) => t.id)}
                   strategy={verticalListSortingStrategy}
-                  id={status.id}
+                  id={column.id}
                 >
-                  <div className="flex-1 space-y-2 px-2 pb-2" style={{ minHeight: 60 }}>
-                    {tasks.map((task) => (
+                  <div className="flex-1 space-y-2 px-2 pb-2" style={{ minHeight: 40 }}>
+                    {column.tasks.length === 0 && (
+                      <p className="py-4 text-center text-xs text-gray-400">No tasks</p>
+                    )}
+                    {column.tasks.map((task) => (
                       <TaskCard
                         key={task.id}
                         task={task}
@@ -278,6 +386,40 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
                     ))}
                   </div>
                 </SortableContext>
+
+                {/* Inline create — only for status grouping where column.id is a valid statusId */}
+                {groupBy === "status" && (
+                  inlineCreateColumn === column.id ? (
+                    <div className="border-t px-2 py-2">
+                      <input
+                        type="text"
+                        placeholder="Task title..."
+                        className="w-full rounded border px-2 py-1.5 text-sm focus:border-blue-400 focus:outline-none"
+                        value={inlineTitle}
+                        onChange={(e) => setInlineTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleInlineCreate(column.id);
+                          if (e.key === "Escape") {
+                            setInlineCreateColumn(null);
+                            setInlineTitle("");
+                          }
+                        }}
+                        autoFocus
+                        disabled={creatingInline}
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setInlineCreateColumn(column.id);
+                        setInlineTitle("");
+                      }}
+                      className="mx-2 mb-2 rounded py-1.5 text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-600"
+                    >
+                      + New Task
+                    </button>
+                  )
+                )}
               </div>
             );
           })}

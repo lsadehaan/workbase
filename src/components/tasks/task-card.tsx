@@ -13,6 +13,7 @@ export interface TaskItem {
   assignee: { id: string; name: string | null; email: string; avatarUrl: string | null } | null;
   labels: { id: string; name: string; color: string }[];
   subtaskCount: number;
+  subtaskCompletedCount: number;
   commentCount: number;
   createdAt: string;
 }
@@ -106,7 +107,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
             })}
           </span>
         )}
-        {task.subtaskCount > 0 && <span>{task.subtaskCount} subtasks</span>}
+        {task.subtaskCount > 0 && <span>{task.subtaskCompletedCount}/{task.subtaskCount}</span>}
         {task.commentCount > 0 && <span>{task.commentCount} comments</span>}
       </div>
 
