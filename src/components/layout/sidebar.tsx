@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 interface SidebarProps {
   workspaceName: string;
@@ -74,6 +75,22 @@ export function Sidebar({ workspaceName, workspaceSlug }: SidebarProps) {
           })}
         </ul>
       </nav>
+
+      <div className="border-t p-2 space-y-1">
+        <Link
+          href="/w"
+          onClick={() => setOpen(false)}
+          className="block rounded-md px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-100"
+        >
+          Switch workspace
+        </Link>
+        <button
+          onClick={() => signOut({ callbackUrl: "/login" })}
+          className="block w-full rounded-md px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-100"
+        >
+          Sign out
+        </button>
+      </div>
     </>
   );
 
