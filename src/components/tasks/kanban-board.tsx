@@ -54,6 +54,7 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
   const applyFilters = useCallback((tasks: TaskItem[]): TaskItem[] => {
     if (!filters) return tasks;
     return tasks.filter((t) => {
+      if (filters.statusIds.length > 0 && !filters.statusIds.includes(t.status.id)) return false;
       if (filters.assigneeIds.length > 0 && (!t.assignee || !filters.assigneeIds.includes(t.assignee.id))) return false;
       if (filters.priorities.length > 0 && !filters.priorities.includes(t.priority)) return false;
       if (filters.labelIds.length > 0 && !t.labels.some((l) => filters.labelIds.includes(l.id))) return false;
@@ -243,7 +244,9 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
         onDragEnd={handleDragEnd}
       >
         <div className="flex gap-4 overflow-x-auto pb-4">
-          {statuses.map((status) => {
+          {statuses
+            .filter((s) => !filters?.statusIds.length || filters.statusIds.includes(s.id))
+            .map((status) => {
             const tasks = tasksByStatus[status.id] ?? [];
             return (
               <div

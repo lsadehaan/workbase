@@ -38,12 +38,11 @@ export function ListView({ projectId, statuses, members, currentUserId, isAdmin,
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [filterStatus, setFilterStatus] = useState("");
-  const [filterPriority, setFilterPriority] = useState("");
 
   const applyFilters = useCallback((tasks: TaskItem[]): TaskItem[] => {
     if (!filters) return tasks;
     return tasks.filter((t) => {
+      if (filters.statusIds.length > 0 && !filters.statusIds.includes(t.status.id)) return false;
       if (filters.assigneeIds.length > 0 && (!t.assignee || !filters.assigneeIds.includes(t.assignee.id))) return false;
       if (filters.priorities.length > 0 && !filters.priorities.includes(t.priority)) return false;
       if (filters.labelIds.length > 0 && !t.labels.some((l) => filters.labelIds.includes(l.id))) return false;
@@ -67,30 +66,23 @@ export function ListView({ projectId, statuses, members, currentUserId, isAdmin,
   const tasks = applyFilters(allTasks);
 
   const fetchTasks = useCallback(async () => {
-    const params = new URLSearchParams({ projectId });
-    if (filterStatus) params.set("statusId", filterStatus);
-    if (filterPriority) params.set("priority", filterPriority);
-
-    const res = await fetch(`/api/tasks?${params}`);
+    const res = await fetch(`/api/tasks?projectId=${projectId}`);
     if (res.ok) {
       setAllTasks(await res.json());
     }
     setLoading(false);
-  }, [projectId, filterStatus, filterPriority]);
+  }, [projectId]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const params = new URLSearchParams({ projectId });
-      if (filterStatus) params.set("statusId", filterStatus);
-      if (filterPriority) params.set("priority", filterPriority);
-      const res = await fetch(`/api/tasks?${params}`);
+      const res = await fetch(`/api/tasks?projectId=${projectId}`);
       if (cancelled || !res.ok) return;
       setAllTasks(await res.json());
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [projectId, filterStatus, filterPriority]);
+  }, [projectId]);
 
   if (loading) {
     return (
@@ -102,36 +94,10 @@ export function ListView({ projectId, statuses, members, currentUserId, isAdmin,
 
   return (
     <>
-      {/* Filters */}
-      <div className="mb-4 flex gap-3">
-        <select
-          className="rounded border px-2 py-1 text-sm"
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          {statuses.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="rounded border px-2 py-1 text-sm"
-          value={filterPriority}
-          onChange={(e) => setFilterPriority(e.target.value)}
-        >
-          <option value="">All priorities</option>
-          {Object.keys(priorityConfig).map((p) => (
-            <option key={p} value={p}>
-              {p.charAt(0) + p.slice(1).toLowerCase()}
-            </option>
-          ))}
-        </select>
-      </div>
-
       {tasks.length === 0 ? (
-        <p className="text-sm text-gray-500">No tasks found.</p>
+        <p className="text-sm text-gray-500">
+          {allTasks.length > 0 ? "No tasks match the current filters." : "No tasks found."}
+        </p>
       ) : (
         <table className="w-full text-left text-sm">
           <thead>
