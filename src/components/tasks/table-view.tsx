@@ -25,6 +25,12 @@ interface Label {
   color: string;
 }
 
+interface CycleSummary {
+  id: string;
+  name: string;
+  status: string;
+}
+
 interface TableViewProps {
   projectId: string;
   statuses: Status[];
@@ -33,6 +39,8 @@ interface TableViewProps {
   currentUserId: string;
   isAdmin: boolean;
   filters?: FilterState;
+  cycles?: CycleSummary[];
+  cycleId?: string;
 }
 
 const PRIORITIES = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE"] as const;
@@ -67,7 +75,7 @@ interface SortSpec {
   dir: "asc" | "desc";
 }
 
-export function TableView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters }: TableViewProps) {
+export function TableView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, cycles, cycleId }: TableViewProps) {
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -129,23 +137,23 @@ export function TableView({ projectId, statuses, members, labels, currentUserId,
   const tasks = applySorts(applyFilters(allTasks));
 
   const fetchTasks = useCallback(async () => {
-    const res = await fetch(`/api/tasks?projectId=${projectId}`);
+    const res = await fetch(`/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`);
     if (res.ok) {
       setAllTasks(await res.json());
     }
     setLoading(false);
-  }, [projectId]);
+  }, [projectId, cycleId]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/tasks?projectId=${projectId}`);
+      const res = await fetch(`/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`);
       if (cancelled || !res.ok) return;
       setAllTasks(await res.json());
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [projectId]);
+  }, [projectId, cycleId]);
 
   // Column resize handlers
   function handleResizeStart(key: string, e: React.MouseEvent) {
@@ -398,6 +406,7 @@ export function TableView({ projectId, statuses, members, labels, currentUserId,
           taskId={selectedTaskId}
           statuses={statuses}
           members={members}
+          cycles={cycles}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}
