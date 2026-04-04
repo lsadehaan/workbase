@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { type TaskItem } from "./task-card";
 import { TaskDetailPanel } from "./task-detail-panel";
+import { ListSkeleton } from "@/components/ui/skeleton";
 import type { FilterState } from "./filter-bar";
 
 interface Status {
@@ -85,11 +86,7 @@ export function ListView({ projectId, statuses, members, currentUserId, isAdmin,
   }, [projectId]);
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-gray-400">
-        Loading tasks...
-      </div>
-    );
+    return <ListSkeleton rows={6} />;
   }
 
   return (

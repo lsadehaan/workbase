@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { TaskCard, type TaskItem } from "./task-card";
 import { TaskDetailPanel } from "./task-detail-panel";
+import { KanbanSkeleton } from "@/components/ui/skeleton";
 import type { FilterState } from "./filter-bar";
 
 interface Status {
@@ -227,11 +228,7 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
   }
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-gray-400">
-        Loading tasks...
-      </div>
-    );
+    return <KanbanSkeleton />;
   }
 
   return (
@@ -251,7 +248,7 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
             return (
               <div
                 key={status.id}
-                className="flex w-72 shrink-0 flex-col rounded-lg bg-gray-50"
+                className="flex w-64 shrink-0 flex-col rounded-lg bg-gray-50 md:w-72"
               >
                 {/* Column header */}
                 <div className="flex items-center gap-2 px-3 py-2">
