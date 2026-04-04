@@ -31,7 +31,7 @@ export default async function WorkspaceLayout({
   return (
     <div className="flex h-screen">
       <Sidebar workspaceName={workspace.name} workspaceSlug={workspace.slug} />
-      <main className="flex-1 overflow-auto p-6">{children}</main>
+      <main className="min-w-0 flex-1 overflow-auto px-4 pb-6 pt-16 md:p-6">{children}</main>
       <CommandPalette
         workspaceId={workspace.id}
         slug={workspace.slug}

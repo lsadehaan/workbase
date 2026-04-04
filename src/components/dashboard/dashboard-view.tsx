@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { DashboardSkeleton } from "@/components/ui/skeleton";
 
 interface OverviewStats {
   totalTasks: number;
@@ -67,11 +68,7 @@ export function DashboardView({ workspaceId, slug, projects }: DashboardViewProp
   }, [workspaceId]);
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-gray-400">
-        Loading dashboard...
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (!data) {
