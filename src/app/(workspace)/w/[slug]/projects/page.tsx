@@ -68,7 +68,7 @@ export default async function ProjectsPage({
                 </p>
               )}
               <p className="mt-2 text-xs text-gray-400">
-                {project._count.tasks} tasks
+                {project._count.tasks} {project._count.tasks === 1 ? "task" : "tasks"}
               </p>
             </Link>
           ))}
