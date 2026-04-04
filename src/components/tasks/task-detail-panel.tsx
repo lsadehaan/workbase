@@ -10,6 +10,7 @@ interface TaskDetail {
   priority: string;
   position: number;
   dueDate: string | null;
+  cycleId: string | null;
   status: { id: string; name: string; color: string };
   assignee: { id: string; name: string | null; email: string; avatarUrl: string | null } | null;
   labels: { id: string; name: string; color: string }[];
@@ -25,10 +26,17 @@ interface TaskDetail {
   updatedAt: string;
 }
 
+interface CycleSummary {
+  id: string;
+  name: string;
+  status: string;
+}
+
 interface TaskDetailPanelProps {
   taskId: string;
   statuses: { id: string; name: string; color: string }[];
   members: { id: string; name: string | null; email: string }[];
+  cycles?: CycleSummary[];
   currentUserId: string;
   isAdmin: boolean;
   onClose: () => void;
@@ -41,6 +49,7 @@ export function TaskDetailPanel({
   taskId,
   statuses,
   members,
+  cycles,
   currentUserId,
   isAdmin: isAdminUser,
   onClose,
@@ -269,6 +278,27 @@ export function TaskDetailPanel({
                 }
               />
             </div>
+
+            {/* Cycle */}
+            {cycles && cycles.length > 0 && (
+              <div className="flex items-center gap-3">
+                <span className="w-20 text-xs text-gray-500">Cycle</span>
+                <select
+                  className="rounded border px-2 py-1 text-sm"
+                  value={task.cycleId ?? ""}
+                  onChange={(e) =>
+                    updateField({ cycleId: e.target.value || null })
+                  }
+                >
+                  <option value="">No cycle</option>
+                  {cycles.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.status.charAt(0) + c.status.slice(1).toLowerCase()})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {/* Labels */}

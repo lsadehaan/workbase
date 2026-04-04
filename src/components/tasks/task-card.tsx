@@ -9,6 +9,7 @@ export interface TaskItem {
   priority: string;
   position: number;
   dueDate: string | null;
+  cycleId: string | null;
   status: { id: string; name: string; color: string };
   assignee: { id: string; name: string | null; email: string; avatarUrl: string | null } | null;
   labels: { id: string; name: string; color: string }[];
