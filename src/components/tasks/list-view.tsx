@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { type TaskItem } from "./task-card";
 import { TaskDetailPanel } from "./task-detail-panel";
+import type { FilterState } from "./filter-bar";
 
 interface Status {
   id: string;
@@ -22,6 +23,7 @@ interface ListViewProps {
   members: Member[];
   currentUserId: string;
   isAdmin: boolean;
+  filters?: FilterState;
 }
 
 const priorityConfig: Record<string, { label: string; color: string }> = {
@@ -32,12 +34,37 @@ const priorityConfig: Record<string, { label: string; color: string }> = {
   NONE: { label: "None", color: "text-gray-400 bg-gray-50" },
 };
 
-export function ListView({ projectId, statuses, members, currentUserId, isAdmin }: ListViewProps) {
-  const [tasks, setTasks] = useState<TaskItem[]>([]);
+export function ListView({ projectId, statuses, members, currentUserId, isAdmin, filters }: ListViewProps) {
+  const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState("");
   const [filterPriority, setFilterPriority] = useState("");
+
+  const applyFilters = useCallback((tasks: TaskItem[]): TaskItem[] => {
+    if (!filters) return tasks;
+    return tasks.filter((t) => {
+      if (filters.assigneeIds.length > 0 && (!t.assignee || !filters.assigneeIds.includes(t.assignee.id))) return false;
+      if (filters.priorities.length > 0 && !filters.priorities.includes(t.priority)) return false;
+      if (filters.labelIds.length > 0 && !t.labels.some((l) => filters.labelIds.includes(l.id))) return false;
+      if (filters.dueDateFilter && t.dueDate) {
+        const due = new Date(t.dueDate);
+        const now = new Date();
+        if (filters.dueDateFilter === "overdue" && due >= now) return false;
+        if (filters.dueDateFilter === "today" && due.toDateString() !== now.toDateString()) return false;
+        if (filters.dueDateFilter === "this_week") {
+          const weekEnd = new Date(now);
+          weekEnd.setDate(now.getDate() + (7 - now.getDay()));
+          if (due > weekEnd) return false;
+        }
+      } else if (filters.dueDateFilter && !t.dueDate) {
+        return false;
+      }
+      return true;
+    });
+  }, [filters]);
+
+  const tasks = applyFilters(allTasks);
 
   const fetchTasks = useCallback(async () => {
     const params = new URLSearchParams({ projectId });
@@ -46,7 +73,7 @@ export function ListView({ projectId, statuses, members, currentUserId, isAdmin 
 
     const res = await fetch(`/api/tasks?${params}`);
     if (res.ok) {
-      setTasks(await res.json());
+      setAllTasks(await res.json());
     }
     setLoading(false);
   }, [projectId, filterStatus, filterPriority]);
@@ -59,7 +86,7 @@ export function ListView({ projectId, statuses, members, currentUserId, isAdmin 
       if (filterPriority) params.set("priority", filterPriority);
       const res = await fetch(`/api/tasks?${params}`);
       if (cancelled || !res.ok) return;
-      setTasks(await res.json());
+      setAllTasks(await res.json());
       setLoading(false);
     })();
     return () => { cancelled = true; };

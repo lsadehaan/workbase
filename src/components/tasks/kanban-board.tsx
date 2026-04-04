@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { TaskCard, type TaskItem } from "./task-card";
 import { TaskDetailPanel } from "./task-detail-panel";
+import type { FilterState } from "./filter-bar";
 
 interface Status {
   id: string;
@@ -37,9 +38,10 @@ interface KanbanBoardProps {
   members: Member[];
   currentUserId: string;
   isAdmin: boolean;
+  filters?: FilterState;
 }
 
-export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdmin }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdmin, filters }: KanbanBoardProps) {
   const [tasksByStatus, setTasksByStatus] = useState<Record<string, TaskItem[]>>({});
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -48,6 +50,29 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
+
+  const applyFilters = useCallback((tasks: TaskItem[]): TaskItem[] => {
+    if (!filters) return tasks;
+    return tasks.filter((t) => {
+      if (filters.assigneeIds.length > 0 && (!t.assignee || !filters.assigneeIds.includes(t.assignee.id))) return false;
+      if (filters.priorities.length > 0 && !filters.priorities.includes(t.priority)) return false;
+      if (filters.labelIds.length > 0 && !t.labels.some((l) => filters.labelIds.includes(l.id))) return false;
+      if (filters.dueDateFilter && t.dueDate) {
+        const due = new Date(t.dueDate);
+        const now = new Date();
+        if (filters.dueDateFilter === "overdue" && due >= now) return false;
+        if (filters.dueDateFilter === "today" && due.toDateString() !== now.toDateString()) return false;
+        if (filters.dueDateFilter === "this_week") {
+          const weekEnd = new Date(now);
+          weekEnd.setDate(now.getDate() + (7 - now.getDay()));
+          if (due > weekEnd) return false;
+        }
+      } else if (filters.dueDateFilter && !t.dueDate) {
+        return false;
+      }
+      return true;
+    });
+  }, [filters]);
 
   const fetchTasks = useCallback(async () => {
     const res = await fetch(`/api/tasks?projectId=${projectId}`);
@@ -58,14 +83,14 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
     for (const status of statuses) {
       grouped[status.id] = [];
     }
-    for (const task of tasks) {
+    for (const task of applyFilters(tasks)) {
       if (grouped[task.status.id]) {
         grouped[task.status.id].push(task);
       }
     }
     setTasksByStatus(grouped);
     setLoading(false);
-  }, [projectId, statuses]);
+  }, [projectId, statuses, applyFilters]);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +102,7 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
       for (const status of statuses) {
         grouped[status.id] = [];
       }
-      for (const task of tasks) {
+      for (const task of applyFilters(tasks)) {
         if (grouped[task.status.id]) {
           grouped[task.status.id].push(task);
         }
@@ -86,7 +111,7 @@ export function KanbanBoard({ projectId, statuses, members, currentUserId, isAdm
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [projectId, statuses]);
+  }, [projectId, statuses, applyFilters]);
 
   function handleDragStart(event: DragStartEvent) {
     const taskId = event.active.id as string;
