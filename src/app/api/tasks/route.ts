@@ -56,6 +56,9 @@ export async function GET(request: NextRequest) {
   if (assigneeId) where.assigneeId = assigneeId;
   if (priority) where.priority = priority;
 
+  const cycleId = request.nextUrl.searchParams.get("cycleId");
+  if (cycleId) where.cycleId = cycleId;
+
   const tasks = await prisma.task.findMany({
     where,
     include: {
@@ -75,6 +78,7 @@ export async function GET(request: NextRequest) {
       priority: t.priority,
       position: t.position,
       dueDate: t.dueDate,
+      cycleId: t.cycleId,
       status: t.status,
       assignee: t.assignee,
       labels: t.labels.map((tl) => tl.label),

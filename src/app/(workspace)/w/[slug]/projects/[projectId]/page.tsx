@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { WorkspaceRole } from "@prisma/client";
+import Link from "next/link";
+import { WorkspaceRole, CycleStatus } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ProjectBoard } from "@/components/tasks/project-board";
@@ -59,6 +60,18 @@ export default async function ProjectDetailPage({
     currentMember.role === WorkspaceRole.OWNER ||
     currentMember.role === WorkspaceRole.ADMIN;
 
+  // Fetch cycles for cycle selector and filter
+  const cycles = await prisma.cycle.findMany({
+    where: {
+      projectId,
+      status: { in: [CycleStatus.ACTIVE, CycleStatus.UPCOMING] },
+    },
+    select: { id: true, name: true, status: true },
+    orderBy: { startDate: "asc" },
+  });
+
+  const activeCycle = cycles.find((c) => c.status === CycleStatus.ACTIVE);
+
   return (
     <div>
       <div className="mb-6">
@@ -69,9 +82,20 @@ export default async function ProjectDetailPage({
         {project.description && (
           <p className="mt-1 text-gray-500">{project.description}</p>
         )}
-        <p className="mt-1 text-sm text-gray-400">
-          {project._count.tasks} tasks
-        </p>
+        <div className="mt-1 flex items-center gap-3 text-sm text-gray-400">
+          <span>{project._count.tasks} tasks</span>
+          <Link
+            href={`/w/${slug}/projects/${projectId}/cycles`}
+            className="text-blue-500 hover:text-blue-700"
+          >
+            Cycles
+            {activeCycle && (
+              <span className="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-medium text-green-700">
+                {activeCycle.name}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
 
       <ProjectBoard
@@ -79,6 +103,7 @@ export default async function ProjectDetailPage({
         statuses={statuses}
         members={members}
         labels={project.labels.map((l) => ({ id: l.id, name: l.name, color: l.color }))}
+        cycles={cycles.map((c) => ({ id: c.id, name: c.name, status: c.status }))}
         currentUserId={session.user.id}
         isAdmin={userIsAdmin}
       />

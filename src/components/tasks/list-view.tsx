@@ -25,7 +25,14 @@ interface Label {
   color: string;
 }
 
+interface CycleSummary {
+  id: string;
+  name: string;
+  status: string;
+}
+
 type GroupBy = "status" | "priority" | "assignee" | "label" | "none";
+
 
 interface ListViewProps {
   projectId: string;
@@ -36,6 +43,8 @@ interface ListViewProps {
   isAdmin: boolean;
   filters?: FilterState;
   groupBy?: GroupBy;
+  cycles?: CycleSummary[];
+  cycleId?: string;
 }
 
 const PRIORITIES = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE"] as const;
@@ -55,7 +64,7 @@ interface Group {
   tasks: TaskItem[];
 }
 
-export function ListView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "none" }: ListViewProps) {
+export function ListView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "none", cycles, cycleId }: ListViewProps) {
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -89,24 +98,26 @@ export function ListView({ projectId, statuses, members, labels, currentUserId, 
 
   const tasks = applyFilters(allTasks);
 
+  const taskUrl = `/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`;
+
   const fetchTasks = useCallback(async () => {
-    const res = await fetch(`/api/tasks?projectId=${projectId}`);
+    const res = await fetch(taskUrl);
     if (res.ok) {
       setAllTasks(await res.json());
     }
     setLoading(false);
-  }, [projectId]);
+  }, [taskUrl]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/tasks?projectId=${projectId}`);
+      const res = await fetch(taskUrl);
       if (cancelled || !res.ok) return;
       setAllTasks(await res.json());
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [projectId]);
+  }, [taskUrl]);
 
   const buildGroups = useCallback((): Group[] => {
     if (groupBy === "none") {
@@ -326,6 +337,7 @@ export function ListView({ projectId, statuses, members, labels, currentUserId, 
           taskId={selectedTaskId}
           statuses={statuses}
           members={members}
+          cycles={cycles}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}

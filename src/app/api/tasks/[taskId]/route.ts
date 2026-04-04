@@ -58,6 +58,7 @@ export async function GET(
     priority: task.priority,
     position: task.position,
     dueDate: task.dueDate,
+    cycleId: task.cycleId,
     status: task.status,
     assignee: task.assignee,
     labels: task.labels.map((tl) => tl.label),
@@ -150,6 +151,7 @@ export async function PATCH(
   if (changes.statusId !== undefined) updateData.statusId = changes.statusId;
   if (changes.priority !== undefined) updateData.priority = changes.priority;
   if (changes.assigneeId !== undefined) updateData.assigneeId = changes.assigneeId;
+  if (changes.cycleId !== undefined) updateData.cycleId = changes.cycleId;
   if (changes.dueDate !== undefined) updateData.dueDate = changes.dueDate ? new Date(changes.dueDate) : null;
   if (changes.description !== undefined) updateData.description = changes.description;
   if (changes.position !== undefined) updateData.position = changes.position;
