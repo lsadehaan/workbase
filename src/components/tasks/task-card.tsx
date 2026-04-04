@@ -51,23 +51,32 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
   const isOverdue =
     task.dueDate && new Date(task.dueDate) < new Date() && task.status.name !== "Done";
 
+  // Compose dnd-kit keyboard handler with card's own Enter/Space handler
+  const { onKeyDown: dndKeyDown, ...otherListeners } = listeners ?? {};
+
   return (
     <div
       ref={setNodeRef}
       style={style}
       {...attributes}
-      {...listeners}
+      {...otherListeners}
       className={`cursor-grab rounded-lg border bg-white p-3 shadow-sm transition hover:shadow-md ${
         isDragging ? "opacity-50" : ""
       }`}
       onClick={(e) => {
+        if (isDragging) return;
         e.stopPropagation();
         onClick(task);
       }}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        // Let dnd-kit handle keyboard events first (Space/Enter to grab, arrows to move)
+        dndKeyDown?.(e as unknown as Event);
+        // If dnd-kit handled it (preventDefault called), don't open detail
+        if (e.defaultPrevented) return;
+        // Otherwise, Enter opens task detail
+        if (e.key === "Enter") {
           e.preventDefault();
           onClick(task);
         }
