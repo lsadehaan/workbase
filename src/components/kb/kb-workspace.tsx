@@ -155,9 +155,9 @@ export function KbWorkspace({ projectId, slug, initialPageId }: KbWorkspaceProps
   }
 
   return (
-    <div className="flex h-[calc(100vh-theme(spacing.12)-theme(spacing.6))]">
-      {/* Page tree sidebar */}
-      <div className="w-56 shrink-0 border-r bg-gray-50">
+    <div className="flex h-[calc(100vh-theme(spacing.16))] md:h-[calc(100vh-theme(spacing.12)-theme(spacing.6))]">
+      {/* Page tree sidebar — hidden on mobile */}
+      <div className="hidden w-56 shrink-0 border-r bg-gray-50 md:block">
         <PageTree
           pages={pages}
           activePageId={activePageId}
@@ -167,9 +167,33 @@ export function KbWorkspace({ projectId, slug, initialPageId }: KbWorkspaceProps
       </div>
 
       {/* Editor area */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        {/* Mobile page selector */}
+        <div className="border-b px-4 py-2 md:hidden">
+          <select
+            className="w-full rounded border px-2 py-2 text-sm"
+            value={activePageId ?? ""}
+            onChange={(e) => {
+              if (e.target.value) selectPage(e.target.value);
+            }}
+          >
+            <option value="">Select a page...</option>
+            {pages.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.icon ?? "📄"} {p.title}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => createPage(null)}
+            className="mt-1 w-full rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            + New Page
+          </button>
+        </div>
+
         {activePage ? (
-          <div className="mx-auto max-w-3xl px-8 py-6">
+          <div className="mx-auto max-w-3xl px-4 py-4 md:px-8 md:py-6">
             {/* Breadcrumbs */}
             {activePage.breadcrumbs.length > 0 && (
               <nav className="mb-4 flex items-center gap-1 text-xs text-gray-400">

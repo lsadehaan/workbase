@@ -127,7 +127,7 @@ export function TaskDetailPanel({
 
   if (loading) {
     return (
-      <div className="fixed inset-y-0 right-0 z-50 w-full max-w-lg border-l bg-white shadow-xl">
+      <div className="fixed inset-0 z-50 bg-white shadow-xl md:inset-y-0 md:left-auto md:right-0 md:w-full md:max-w-lg md:border-l">
         <div className="flex h-full items-center justify-center text-gray-400">
           Loading...
         </div>
@@ -137,7 +137,7 @@ export function TaskDetailPanel({
 
   if (!task) {
     return (
-      <div className="fixed inset-y-0 right-0 z-50 w-full max-w-lg border-l bg-white shadow-xl">
+      <div className="fixed inset-0 z-50 bg-white shadow-xl md:inset-y-0 md:left-auto md:right-0 md:w-full md:max-w-lg md:border-l">
         <div className="flex h-full items-center justify-center text-gray-400">
           Task not found
         </div>
