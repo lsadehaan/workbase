@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { KanbanBoard } from "./kanban-board";
 import { ListView } from "./list-view";
+import { TableView } from "./table-view";
 import { CreateTaskForm } from "./create-task-form";
 import { FilterBar, type FilterState } from "./filter-bar";
 
@@ -33,10 +34,24 @@ interface ProjectBoardProps {
   isAdmin: boolean;
 }
 
+type ViewMode = "board" | "list" | "table";
+type GroupBy = "status" | "priority" | "assignee" | "label" | "none";
+
+function getStoredView(projectId: string): ViewMode {
+  if (typeof window === "undefined") return "board";
+  return (localStorage.getItem(`workbase:view:${projectId}`) as ViewMode) ?? "board";
+}
+
+function storeView(projectId: string, view: ViewMode) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(`workbase:view:${projectId}`, view);
+}
+
 export function ProjectBoard({ projectId, statuses, members, labels, currentUserId, isAdmin }: ProjectBoardProps) {
-  const [view, setView] = useState<"board" | "list">("board");
+  const [view, setView] = useState<ViewMode>(() => getStoredView(projectId));
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [groupBy, setGroupBy] = useState<GroupBy>("status");
   const [filters, setFilters] = useState<FilterState>({
     statusIds: [],
     assigneeIds: [],
@@ -44,6 +59,10 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
     labelIds: [],
     dueDateFilter: "",
   });
+
+  useEffect(() => {
+    storeView(projectId, view);
+  }, [projectId, view]);
 
   function handleCreated() {
     setShowCreate(false);
@@ -54,32 +73,45 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
     setFilters(f);
   }, []);
 
+  const VIEW_TABS: { id: ViewMode; label: string }[] = [
+    { id: "board", label: "Board" },
+    { id: "list", label: "List" },
+    { id: "table", label: "Table" },
+  ];
+
   return (
     <div>
       {/* Toolbar */}
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="flex rounded-md border">
-          <button
-            className={`px-3 py-2 text-sm ${
-              view === "board"
-                ? "bg-gray-100 font-medium text-gray-900"
-                : "text-gray-500 hover:bg-gray-50"
-            }`}
-            onClick={() => setView("board")}
-          >
-            Board
-          </button>
-          <button
-            className={`px-3 py-2 text-sm ${
-              view === "list"
-                ? "bg-gray-100 font-medium text-gray-900"
-                : "text-gray-500 hover:bg-gray-50"
-            }`}
-            onClick={() => setView("list")}
-          >
-            List
-          </button>
+          {VIEW_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className={`px-3 py-2 text-sm ${
+                view === tab.id
+                  ? "bg-gray-100 font-medium text-gray-900"
+                  : "text-gray-500 hover:bg-gray-50"
+              }`}
+              onClick={() => setView(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
+
+        {view !== "table" && (
+          <select
+            className="rounded border px-2 py-1.5 text-sm text-gray-600"
+            value={groupBy}
+            onChange={(e) => setGroupBy(e.target.value as GroupBy)}
+          >
+            {view === "list" && <option value="none">No grouping</option>}
+            <option value="status">Group by Status</option>
+            <option value="priority">Group by Priority</option>
+            <option value="assignee">Group by Assignee</option>
+            <option value="label">Group by Label</option>
+          </select>
+        )}
 
         <button
           onClick={() => setShowCreate(true)}
@@ -113,7 +145,7 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
       )}
 
       {/* View */}
-      {view === "board" ? (
+      {view === "board" && (
         <KanbanBoard
           key={`board-${refreshKey}`}
           projectId={projectId}
@@ -123,12 +155,27 @@ export function ProjectBoard({ projectId, statuses, members, labels, currentUser
           isAdmin={isAdmin}
           filters={filters}
         />
-      ) : (
+      )}
+      {view === "list" && (
         <ListView
-          key={`list-${refreshKey}`}
+          key={`list-${refreshKey}-${groupBy}`}
           projectId={projectId}
           statuses={statuses}
           members={members}
+          labels={labels}
+          currentUserId={currentUserId}
+          isAdmin={isAdmin}
+          filters={filters}
+          groupBy={groupBy === "none" ? "none" : groupBy}
+        />
+      )}
+      {view === "table" && (
+        <TableView
+          key={`table-${refreshKey}`}
+          projectId={projectId}
+          statuses={statuses}
+          members={members}
+          labels={labels}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           filters={filters}
