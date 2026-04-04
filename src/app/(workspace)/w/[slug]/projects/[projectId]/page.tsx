@@ -78,6 +78,7 @@ export default async function ProjectDetailPage({
         projectId={project.id}
         statuses={statuses}
         members={members}
+        labels={project.labels.map((l) => ({ id: l.id, name: l.name, color: l.color }))}
         currentUserId={session.user.id}
         isAdmin={userIsAdmin}
       />
