@@ -7,6 +7,7 @@ import {
   DragOverEvent,
   DragOverlay,
   DragStartEvent,
+  KeyboardSensor,
   PointerSensor,
   closestCorners,
   useDroppable,
@@ -15,6 +16,7 @@ import {
 } from "@dnd-kit/core";
 import {
   SortableContext,
+  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { TaskCard, type TaskItem } from "./task-card";
@@ -75,6 +77,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const applyFilters = useCallback((tasks: TaskItem[]): TaskItem[] => {
