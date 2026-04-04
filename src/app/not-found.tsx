@@ -7,12 +7,20 @@ export default function NotFound() {
       <p className="mt-4 text-lg text-gray-600">
         The page you&apos;re looking for doesn&apos;t exist.
       </p>
-      <Link
-        href="/"
-        className="mt-6 rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-      >
-        Go Home
-      </Link>
+      <div className="mt-6 flex gap-3">
+        <Link
+          href="/w"
+          className="rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          Go to Dashboard
+        </Link>
+        <Link
+          href="/login"
+          className="rounded-md border px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        >
+          Sign In
+        </Link>
+      </div>
     </div>
   );
 }
