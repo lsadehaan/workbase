@@ -83,7 +83,7 @@ export default async function ProjectDetailPage({
           <p className="mt-1 text-gray-500">{project.description}</p>
         )}
         <div className="mt-1 flex items-center gap-3 text-sm text-gray-400">
-          <span>{project._count.tasks} tasks</span>
+          <span>{project._count.tasks} {project._count.tasks === 1 ? "task" : "tasks"}</span>
           <Link
             href={`/w/${slug}/projects/${projectId}/cycles`}
             className="text-blue-500 hover:text-blue-700"
