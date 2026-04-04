@@ -51,6 +51,7 @@ interface KanbanBoardProps {
   isAdmin: boolean;
   filters?: FilterState;
   groupBy?: GroupBy;
+  cycleId?: string;
 }
 
 const PRIORITY_COLUMNS = [
@@ -61,7 +62,7 @@ const PRIORITY_COLUMNS = [
   { id: "NONE", name: "None", color: "#94a3b8" },
 ];
 
-export function KanbanBoard({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "status" }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "status", cycleId }: KanbanBoardProps) {
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -98,6 +99,8 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
       return true;
     });
   }, [filters]);
+
+  const taskUrl = `/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`;
 
   const buildColumns = useCallback((tasks: TaskItem[]): Column[] => {
     const filtered = applyFilters(tasks);
@@ -153,23 +156,23 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
   }, [applyFilters, groupBy, statuses, members, labels, filters]);
 
   const fetchTasks = useCallback(async () => {
-    const res = await fetch(`/api/tasks?projectId=${projectId}`);
+    const res = await fetch(taskUrl);
     if (!res.ok) return;
     const tasks: TaskItem[] = await res.json();
     setAllTasks(tasks);
     setLoading(false);
-  }, [projectId]);
+  }, [taskUrl]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/tasks?projectId=${projectId}`);
+      const res = await fetch(taskUrl);
       if (cancelled || !res.ok) return;
       setAllTasks(await res.json());
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [projectId]);
+  }, [taskUrl]);
 
   const columns = buildColumns(allTasks);
 
