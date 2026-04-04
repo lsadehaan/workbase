@@ -34,8 +34,12 @@ export default function RegisterPage() {
     });
 
     if (!res.ok) {
-      const data = await res.json();
-      setError(data.error || "Registration failed");
+      try {
+        const data = await res.json();
+        setError(data.error || "Registration failed");
+      } catch {
+        setError("Something went wrong, please try again");
+      }
       setLoading(false);
       return;
     }
