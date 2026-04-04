@@ -1,19 +1,33 @@
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
+import { WorkspaceSelector } from "./workspace-selector";
 
-export default async function DashboardPage() {
+export default async function WorkspacesPage() {
   const session = await auth();
-
-  if (!session?.user) {
+  if (!session?.user?.id) {
     redirect("/login");
   }
 
+  const workspaces = await prisma.workspace.findMany({
+    where: { members: { some: { userId: session.user.id } } },
+    include: {
+      members: { where: { userId: session.user.id }, select: { role: true } },
+      _count: { select: { projects: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold">Welcome, {session.user.name}</h1>
-        <p className="mt-2 text-gray-500">{session.user.email}</p>
-      </div>
-    </main>
+    <WorkspaceSelector
+      workspaces={workspaces.map((ws) => ({
+        id: ws.id,
+        name: ws.name,
+        slug: ws.slug,
+        role: ws.members[0].role,
+        projectCount: ws._count.projects,
+      }))}
+      userName={session.user.name ?? session.user.email ?? ""}
+    />
   );
 }
