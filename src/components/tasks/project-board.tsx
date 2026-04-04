@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { KanbanBoard } from "./kanban-board";
 import { ListView } from "./list-view";
 import { CreateTaskForm } from "./create-task-form";
+import { FilterBar, type FilterState } from "./filter-bar";
 
 interface Status {
   id: string;
@@ -17,23 +18,41 @@ interface Member {
   email: string;
 }
 
+interface Label {
+  id: string;
+  name: string;
+  color: string;
+}
+
 interface ProjectBoardProps {
   projectId: string;
   statuses: Status[];
   members: Member[];
+  labels: Label[];
   currentUserId: string;
   isAdmin: boolean;
 }
 
-export function ProjectBoard({ projectId, statuses, members, currentUserId, isAdmin }: ProjectBoardProps) {
+export function ProjectBoard({ projectId, statuses, members, labels, currentUserId, isAdmin }: ProjectBoardProps) {
   const [view, setView] = useState<"board" | "list">("board");
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [filters, setFilters] = useState<FilterState>({
+    statusIds: [],
+    assigneeIds: [],
+    priorities: [],
+    labelIds: [],
+    dueDateFilter: "",
+  });
 
   function handleCreated() {
     setShowCreate(false);
     setRefreshKey((k) => k + 1);
   }
+
+  const handleFilterChange = useCallback((f: FilterState) => {
+    setFilters(f);
+  }, []);
 
   return (
     <div>
@@ -70,6 +89,16 @@ export function ProjectBoard({ projectId, statuses, members, currentUserId, isAd
         </button>
       </div>
 
+      {/* Filter bar */}
+      <Suspense>
+        <FilterBar
+          statuses={statuses}
+          members={members}
+          labels={labels}
+          onFilterChange={handleFilterChange}
+        />
+      </Suspense>
+
       {/* Create form */}
       {showCreate && (
         <div className="mb-4">
@@ -92,6 +121,7 @@ export function ProjectBoard({ projectId, statuses, members, currentUserId, isAd
           members={members}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
+          filters={filters}
         />
       ) : (
         <ListView
@@ -101,6 +131,7 @@ export function ProjectBoard({ projectId, statuses, members, currentUserId, isAd
           members={members}
           currentUserId={currentUserId}
           isAdmin={isAdmin}
+          filters={filters}
         />
       )}
     </div>

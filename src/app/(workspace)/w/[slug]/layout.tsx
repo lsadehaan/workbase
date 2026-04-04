@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Sidebar } from "@/components/layout/sidebar";
+import { CommandPalette } from "@/components/search/command-palette";
 
 export default async function WorkspaceLayout({
   children,
@@ -19,6 +20,7 @@ export default async function WorkspaceLayout({
     where: { slug },
     include: {
       members: { where: { userId: session.user.id } },
+      projects: { select: { id: true, name: true }, orderBy: { name: "asc" } },
     },
   });
 
@@ -30,6 +32,11 @@ export default async function WorkspaceLayout({
     <div className="flex h-screen">
       <Sidebar workspaceName={workspace.name} workspaceSlug={workspace.slug} />
       <main className="flex-1 overflow-auto p-6">{children}</main>
+      <CommandPalette
+        workspaceId={workspace.id}
+        slug={workspace.slug}
+        projects={workspace.projects}
+      />
     </div>
   );
 }
