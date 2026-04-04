@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* Prevent iOS zoom on input focus — inputs must be >= 16px */
 @media (max-width: 767px) {
@@ -7,4 +8,63 @@
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* Tiptap editor styles */
+.tiptap pre {
+  background-color: #1e1e2e;
+  color: #cdd6f4;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.tiptap pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Syntax highlighting (lowlight) */
+.tiptap pre .hljs-keyword { color: #cba6f7; }
+.tiptap pre .hljs-string { color: #a6e3a1; }
+.tiptap pre .hljs-number { color: #fab387; }
+.tiptap pre .hljs-comment { color: #6c7086; font-style: italic; }
+.tiptap pre .hljs-function { color: #89b4fa; }
+.tiptap pre .hljs-title { color: #89b4fa; }
+.tiptap pre .hljs-built_in { color: #f38ba8; }
+.tiptap pre .hljs-attr { color: #89dceb; }
+.tiptap pre .hljs-variable { color: #cdd6f4; }
+.tiptap pre .hljs-type { color: #f9e2af; }
+.tiptap pre .hljs-params { color: #fab387; }
+
+/* Tiptap task list checkboxes */
+.tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.tiptap ul[data-type="taskList"] li > label {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+
+/* Tiptap placeholder */
+.tiptap p.is-editor-empty:first-child::before {
+  color: #9ca3af;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
 }

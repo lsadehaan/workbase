@@ -79,7 +79,7 @@ export function BlockEditor({
     },
     editorProps: {
       attributes: {
-        class: "prose prose-sm max-w-none focus:outline-none min-h-[200px] px-1 py-2",
+        class: "tiptap prose max-w-none focus:outline-none min-h-[200px] px-1 py-2",
       },
       handleKeyDown: (_view, event) => {
         if (event.key === "/" && editor && editor.state.selection.empty) {
