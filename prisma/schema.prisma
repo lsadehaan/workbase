@@ -1,0 +1,317 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users ───────────────────────────────────────────────
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  passwordHash   String?  @map("password_hash")
+  avatarUrl      String?  @map("avatar_url")
+  emailVerified  DateTime? @map("email_verified")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  workspaceMembers WorkspaceMember[]
+  assignedTasks    Task[]           @relation("TaskAssignee")
+  comments         Comment[]
+  activities       Activity[]
+  createdPages     Page[]           @relation("PageCreator")
+  lastEditedPages  Page[]           @relation("PageLastEditor")
+  accounts         Account[]
+  sessions         Session[]
+
+  @@map("user")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refreshToken      String? @map("refresh_token") @db.Text
+  accessToken       String? @map("access_token") @db.Text
+  expiresAt         Int?    @map("expires_at")
+  tokenType         String? @map("token_type")
+  scope             String?
+  idToken           String? @map("id_token") @db.Text
+  sessionState      String? @map("session_state")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("account")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_token")
+}
+
+// ─── Workspaces ──────────────────────────────────────────
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  logoUrl   String?  @map("logo_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  members  WorkspaceMember[]
+  projects Project[]
+  invites  Invite[]
+
+  @@map("workspace")
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  workspaceId String        @map("workspace_id")
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@map("workspace_member")
+}
+
+// ─── Projects ────────────────────────────────────────────
+
+model Project {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  name        String
+  description String?
+  icon        String?
+  color       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  statuses   Status[]
+  tasks      Task[]
+  labels     Label[]
+  pages      Page[]
+  activities Activity[]
+
+  @@map("project")
+}
+
+// ─── Statuses ────────────────────────────────────────────
+
+model Status {
+  id        String @id @default(cuid())
+  projectId String @map("project_id")
+  name      String
+  color     String
+  position  Int
+  isDefault Boolean @default(false) @map("is_default")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@unique([projectId, name])
+  @@map("status")
+}
+
+// ─── Tasks ───────────────────────────────────────────────
+
+enum Priority {
+  NONE
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  projectId   String    @map("project_id")
+  statusId    String    @map("status_id")
+  assigneeId  String?   @map("assignee_id")
+  title       String
+  description Json?
+  priority    Priority  @default(NONE)
+  dueDate     DateTime? @map("due_date")
+  estimate    Int?
+  position    Int
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status    Status     @relation(fields: [statusId], references: [id])
+  assignee  User?      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  subtasks  Subtask[]
+  comments  Comment[]
+  labels    TaskLabel[]
+  activities Activity[]
+
+  @@index([projectId])
+  @@index([statusId])
+  @@index([assigneeId])
+  @@map("task")
+}
+
+// ─── Labels ──────────────────────────────────────────────
+
+model Label {
+  id        String @id @default(cuid())
+  projectId String @map("project_id")
+  name      String
+  color     String
+
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   TaskLabel[]
+
+  @@unique([projectId, name])
+  @@map("label")
+}
+
+model TaskLabel {
+  taskId  String @map("task_id")
+  labelId String @map("label_id")
+
+  task  Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, labelId])
+  @@map("task_label")
+}
+
+// ─── Subtasks ────────────────────────────────────────────
+
+model Subtask {
+  id        String   @id @default(cuid())
+  taskId    String   @map("task_id")
+  title     String
+  completed Boolean  @default(false)
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("subtask")
+}
+
+// ─── Comments ────────────────────────────────────────────
+
+model Comment {
+  id        String   @id @default(cuid())
+  taskId    String   @map("task_id")
+  authorId  String   @map("author_id")
+  content   Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("comment")
+}
+
+// ─── Activity Log ────────────────────────────────────────
+
+enum ActivityAction {
+  CREATED
+  UPDATED
+  DELETED
+  STATUS_CHANGED
+  ASSIGNED
+  COMMENTED
+}
+
+model Activity {
+  id        String         @id @default(cuid())
+  projectId String         @map("project_id")
+  taskId    String?        @map("task_id")
+  userId    String         @map("user_id")
+  action    ActivityAction
+  metadata  Json?
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([taskId])
+  @@map("activity")
+}
+
+// ─── Pages (Knowledgebase) ───────────────────────────────
+
+model Page {
+  id           String    @id @default(cuid())
+  projectId    String    @map("project_id")
+  parentId     String?   @map("parent_id")
+  title        String
+  icon         String?
+  coverUrl     String?   @map("cover_url")
+  content      Json?
+  position     Int
+  creatorId    String    @map("creator_id")
+  lastEditorId String    @map("last_editor_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent     Page?   @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children   Page[]  @relation("PageHierarchy")
+  creator    User    @relation("PageCreator", fields: [creatorId], references: [id])
+  lastEditor User    @relation("PageLastEditor", fields: [lastEditorId], references: [id])
+
+  @@index([projectId])
+  @@index([parentId])
+  @@map("page")
+}
+
+// ─── Invites ─────────────────────────────────────────────
+
+model Invite {
+  id          String        @id @default(cuid())
+  workspaceId String        @map("workspace_id")
+  email       String
+  role        WorkspaceRole @default(MEMBER)
+  token       String        @unique
+  expiresAt   DateTime      @map("expires_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, email])
+  @@map("invite")
+}
