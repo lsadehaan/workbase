@@ -22,6 +22,16 @@ const ADMIN_ROLES: WorkspaceRole[] = [
   WorkspaceRole.ADMIN,
 ];
 
+const WRITE_ROLES: WorkspaceRole[] = [
+  WorkspaceRole.OWNER,
+  WorkspaceRole.ADMIN,
+  WorkspaceRole.MEMBER,
+];
+
 export function isAdmin(role: WorkspaceRole): boolean {
   return ADMIN_ROLES.includes(role);
+}
+
+export function canWrite(role: WorkspaceRole): boolean {
+  return WRITE_ROLES.includes(role);
 }
