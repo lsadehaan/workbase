@@ -56,6 +56,7 @@ interface KanbanBoardProps {
   filters?: FilterState;
   groupBy?: GroupBy;
   cycleId?: string;
+  onTaskMutated?: () => void;
 }
 
 const PRIORITY_COLUMNS = [
@@ -66,7 +67,7 @@ const PRIORITY_COLUMNS = [
   { id: "NONE", name: "None", color: "#94a3b8" },
 ];
 
-export function KanbanBoard({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "status", cycleId }: KanbanBoardProps) {
+export function KanbanBoard({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "status", cycleId, onTaskMutated }: KanbanBoardProps) {
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -289,6 +290,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
       setInlineTitle("");
       setInlineCreateColumn(null);
       await fetchTasks();
+      onTaskMutated?.();
     }
     setCreatingInline(false);
   }
@@ -455,7 +457,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}
-          onUpdated={fetchTasks}
+          onUpdated={() => { fetchTasks(); onTaskMutated?.(); }}
         />
       )}
     </>
