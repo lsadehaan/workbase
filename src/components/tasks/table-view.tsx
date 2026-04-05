@@ -138,7 +138,7 @@ export function TableView({ projectId, statuses, members, labels, currentUserId,
   const tasks = applySorts(applyFilters(allTasks));
 
   const fetchTasks = useCallback(async () => {
-    const res = await fetch(`/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`);
+    const res = await fetch(`/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`, { cache: "no-store" });
     if (res.ok) {
       setAllTasks(await res.json());
     }
@@ -148,8 +148,12 @@ export function TableView({ projectId, statuses, members, labels, currentUserId,
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`);
-      if (cancelled || !res.ok) return;
+      const res = await fetch(`/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`, { cache: "no-store" });
+      if (cancelled) return;
+      if (!res.ok) {
+        setLoading(false);
+        return;
+      }
       setAllTasks(await res.json());
       setLoading(false);
     })();
