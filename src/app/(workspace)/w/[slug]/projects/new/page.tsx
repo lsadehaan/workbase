@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import { NewProjectForm } from "./new-project-form";
+
+export const metadata: Metadata = {
+  title: "New Project",
+};
 
 export default async function NewProjectPage({
   params,

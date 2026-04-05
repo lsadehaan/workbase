@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { WorkspaceSettings } from "./workspace-settings";
+
+export const metadata: Metadata = {
+  title: "Settings",
+};
 
 export default async function SettingsPage({
   params,

@@ -6,7 +6,10 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Workbase",
+  title: {
+    default: "Workbase",
+    template: "%s — Workbase",
+  },
   description: "Project management with integrated knowledgebase",
 };
 
