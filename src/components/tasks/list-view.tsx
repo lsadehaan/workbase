@@ -101,7 +101,7 @@ export function ListView({ projectId, statuses, members, labels, currentUserId, 
   const taskUrl = `/api/tasks?projectId=${projectId}${cycleId ? `&cycleId=${cycleId}` : ""}`;
 
   const fetchTasks = useCallback(async () => {
-    const res = await fetch(taskUrl);
+    const res = await fetch(taskUrl, { cache: "no-store" });
     if (res.ok) {
       setAllTasks(await res.json());
     }
@@ -111,8 +111,12 @@ export function ListView({ projectId, statuses, members, labels, currentUserId, 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(taskUrl);
-      if (cancelled || !res.ok) return;
+      const res = await fetch(taskUrl, { cache: "no-store" });
+      if (cancelled) return;
+      if (!res.ok) {
+        setLoading(false);
+        return;
+      }
       setAllTasks(await res.json());
       setLoading(false);
     })();
