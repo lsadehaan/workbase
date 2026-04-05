@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { CycleList } from "@/components/cycles/cycle-list";
+
+export const metadata: Metadata = {
+  title: "Cycles",
+};
 
 export default async function CyclesPage({
   params,
