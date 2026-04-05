@@ -166,7 +166,7 @@ export async function POST(request: Request) {
       projectId: parsed.data.projectId,
       statusId: parsed.data.statusId,
       priority: parsed.data.priority,
-      assigneeId: parsed.data.assigneeId ?? undefined,
+      assigneeId: parsed.data.assigneeId ?? user.id,
       dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : undefined,
       description: parsed.data.description ?? undefined,
       position,
