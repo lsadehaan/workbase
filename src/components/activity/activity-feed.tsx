@@ -25,8 +25,14 @@ export function ActivityFeed({ workspaceId, slug }: ActivityFeedProps) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/activity?workspaceId=${workspaceId}`);
-      if (cancelled || !res.ok) return;
+      const res = await fetch(`/api/activity?workspaceId=${workspaceId}`, {
+        cache: "no-store",
+      });
+      if (cancelled) return;
+      if (!res.ok) {
+        setLoading(false);
+        return;
+      }
       setActivities(await res.json());
       setLoading(false);
     })();
