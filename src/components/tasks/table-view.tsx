@@ -41,6 +41,7 @@ interface TableViewProps {
   filters?: FilterState;
   cycles?: CycleSummary[];
   cycleId?: string;
+  onTaskMutated?: () => void;
 }
 
 const PRIORITIES = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE"] as const;
@@ -75,7 +76,7 @@ interface SortSpec {
   dir: "asc" | "desc";
 }
 
-export function TableView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, cycles, cycleId }: TableViewProps) {
+export function TableView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, cycles, cycleId, onTaskMutated }: TableViewProps) {
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -250,6 +251,7 @@ export function TableView({ projectId, statuses, members, labels, currentUserId,
   function handleBulkDone() {
     setSelectedIds(new Set());
     fetchTasks();
+    onTaskMutated?.();
   }
 
   const columns = ALL_COLUMNS.filter((c) => visibleCols.has(c.key));
@@ -410,7 +412,7 @@ export function TableView({ projectId, statuses, members, labels, currentUserId,
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}
-          onUpdated={fetchTasks}
+          onUpdated={() => { fetchTasks(); onTaskMutated?.(); }}
         />
       )}
     </>

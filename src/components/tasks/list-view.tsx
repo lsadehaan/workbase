@@ -45,6 +45,7 @@ interface ListViewProps {
   groupBy?: GroupBy;
   cycles?: CycleSummary[];
   cycleId?: string;
+  onTaskMutated?: () => void;
 }
 
 const PRIORITIES = ["URGENT", "HIGH", "MEDIUM", "LOW", "NONE"] as const;
@@ -64,7 +65,7 @@ interface Group {
   tasks: TaskItem[];
 }
 
-export function ListView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "none", cycles, cycleId }: ListViewProps) {
+export function ListView({ projectId, statuses, members, labels, currentUserId, isAdmin, filters, groupBy = "none", cycles, cycleId, onTaskMutated }: ListViewProps) {
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -233,6 +234,7 @@ export function ListView({ projectId, statuses, members, labels, currentUserId, 
   function handleBulkDone() {
     setSelectedIds(new Set());
     fetchTasks();
+    onTaskMutated?.();
   }
 
   if (loading) {
@@ -341,7 +343,7 @@ export function ListView({ projectId, statuses, members, labels, currentUserId, 
           currentUserId={currentUserId}
           isAdmin={isAdmin}
           onClose={() => setSelectedTaskId(null)}
-          onUpdated={fetchTasks}
+          onUpdated={() => { fetchTasks(); onTaskMutated?.(); }}
         />
       )}
     </>
