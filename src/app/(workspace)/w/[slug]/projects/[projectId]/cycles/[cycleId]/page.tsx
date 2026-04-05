@@ -1,8 +1,22 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceRole } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { CycleDetail } from "@/components/cycles/cycle-detail";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ cycleId: string }>;
+}): Promise<Metadata> {
+  const { cycleId } = await params;
+  const cycle = await prisma.cycle.findUnique({
+    where: { id: cycleId },
+    select: { name: true },
+  });
+  return { title: cycle?.name ?? "Cycle" };
+}
 
 export default async function CycleDetailPage({
   params,

@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+};
 
 export default async function WorkspaceDashboard({
   params,
