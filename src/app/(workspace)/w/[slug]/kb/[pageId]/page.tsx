@@ -1,7 +1,21 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { KbWorkspace } from "@/components/kb/kb-workspace";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ pageId: string }>;
+}): Promise<Metadata> {
+  const { pageId } = await params;
+  const page = await prisma.page.findUnique({
+    where: { id: pageId },
+    select: { title: true },
+  });
+  return { title: page?.title ?? "Page" };
+}
 
 export default async function KnowledgebasePageDetail({
   params,

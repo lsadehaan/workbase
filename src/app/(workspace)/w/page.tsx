@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { WorkspaceSelector } from "./workspace-selector";
+
+export const metadata: Metadata = {
+  title: "Select Workspace",
+};
 
 export default async function WorkspacesPage() {
   const session = await auth();

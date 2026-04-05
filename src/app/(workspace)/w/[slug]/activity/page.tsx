@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ActivityFeed } from "@/components/activity/activity-feed";
+
+export const metadata: Metadata = {
+  title: "Activity",
+};
 
 export default async function ActivityPage({
   params,
