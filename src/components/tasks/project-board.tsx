@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { KanbanBoard } from "./kanban-board";
 import { ListView } from "./list-view";
 import { TableView } from "./table-view";
@@ -76,6 +77,7 @@ function useViewPreference(projectId: string): [ViewMode, (v: ViewMode) => void]
 }
 
 export function ProjectBoard({ projectId, statuses, members, labels, cycles, currentUserId, isAdmin }: ProjectBoardProps) {
+  const router = useRouter();
   const [view, setView] = useViewPreference(projectId);
   const [showCreate, setShowCreate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -89,9 +91,14 @@ export function ProjectBoard({ projectId, statuses, members, labels, cycles, cur
     dueDateFilter: "",
   });
 
+  const refreshServerData = useCallback(() => {
+    router.refresh();
+  }, [router]);
+
   function handleCreated() {
     setShowCreate(false);
     setRefreshKey((k) => k + 1);
+    refreshServerData();
   }
 
   const handleFilterChange = useCallback((f: FilterState) => {
@@ -208,6 +215,7 @@ export function ProjectBoard({ projectId, statuses, members, labels, cycles, cur
           filters={filters}
           groupBy={groupBy === "none" ? "status" : groupBy}
           cycleId={cycleFilter || undefined}
+          onTaskMutated={refreshServerData}
         />
       )}
       {view === "list" && (
@@ -223,6 +231,7 @@ export function ProjectBoard({ projectId, statuses, members, labels, cycles, cur
           groupBy={groupBy === "none" ? "none" : groupBy}
           cycles={cycles}
           cycleId={cycleFilter || undefined}
+          onTaskMutated={refreshServerData}
         />
       )}
       {view === "table" && (
@@ -237,6 +246,7 @@ export function ProjectBoard({ projectId, statuses, members, labels, cycles, cur
           filters={filters}
           cycles={cycles}
           cycleId={cycleFilter || undefined}
+          onTaskMutated={refreshServerData}
         />
       )}
     </div>
