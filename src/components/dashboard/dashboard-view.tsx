@@ -59,8 +59,14 @@ export function DashboardView({ workspaceId, slug, projects }: DashboardViewProp
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/dashboard?workspaceId=${workspaceId}`);
-      if (cancelled || !res.ok) return;
+      const res = await fetch(`/api/dashboard?workspaceId=${workspaceId}`, {
+        cache: "no-store",
+      });
+      if (cancelled) return;
+      if (!res.ok) {
+        setLoading(false);
+        return;
+      }
       setData(await res.json());
       setLoading(false);
     })();

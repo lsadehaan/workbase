@@ -162,7 +162,7 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
   }, [applyFilters, groupBy, statuses, members, labels, filters]);
 
   const fetchTasks = useCallback(async () => {
-    const res = await fetch(taskUrl);
+    const res = await fetch(taskUrl, { cache: "no-store" });
     if (!res.ok) return;
     const tasks: TaskItem[] = await res.json();
     setAllTasks(tasks);
@@ -172,8 +172,12 @@ export function KanbanBoard({ projectId, statuses, members, labels, currentUserI
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const res = await fetch(taskUrl);
-      if (cancelled || !res.ok) return;
+      const res = await fetch(taskUrl, { cache: "no-store" });
+      if (cancelled) return;
+      if (!res.ok) {
+        setLoading(false);
+        return;
+      }
       setAllTasks(await res.json());
       setLoading(false);
     })();
